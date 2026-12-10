@@ -96,10 +96,6 @@ on boot
     chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/finger_irq
     chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/power_cfg
 
-    # Reverse charger
-    chown system system /sys/class/qcom-battery/reverse_chg_mode
-    chmod 0644 /sys/class/qcom-battery/reverse_chg_mode
-
     # High touch polling rate
     chown system system /sys/devices/virtual/touch/touch_dev/bump_sample_rate
     chmod 0660 /sys/devices/virtual/touch/touch_dev/bump_sample_rate
@@ -115,6 +111,15 @@ on boot
     # Charge current limit (XiaomiParts)
     chown system system /sys/class/power_supply/battery/constant_charge_current
     chmod 0664 /sys/class/power_supply/battery/constant_charge_current
+
+    # Charger
+    wait /sys/class/qcom-battery
+    chown system system /sys/class/qcom-battery/input_suspend
+    chown system system /sys/class/qcom-battery/reverse_chg_mode
+    chown system system /sys/class/qcom-battery/fastchg_mode
+    chmod 0644 /sys/class/qcom-battery/input_suspend
+    chmod 0644 /sys/class/qcom-battery/reverse_chg_mode
+    chmod 0644 /sys/class/qcom-battery/fastchg_mode
 
 on post-fs-data
     mkdir /data/vendor/misc 01771 system system
@@ -229,6 +234,9 @@ on post-fs-data
     #QCC mode configuration
     setprop vendor.qti.qcc.oper.mode 3
 
+    # WLAN SSR
+    write /sys/kernel/cnss/recovery 3
+
 on property:sys.boot_completed=1
     write /dev/kmsg "start qrtr-lookup after Boot completed "
     start qrtr-lookup
@@ -240,6 +248,9 @@ on property:sys.boot_completed=1
     # Use the stock default thermal profile. The game profile (19) caps the
     # charge current at 10A (~50W) as soon as the device reaches 33C.
     write /sys/devices/virtual/thermal/thermal_message/sconfig 0
+
+    # Enable PowerHAL hint processing
+    setprop vendor.powerhal.init 1
 
 on property:sys.boot_completed=1 && property:ro.build.type=user && property:ro.debuggable="1"
    chmod 0755 /sys/kernel/tracing
